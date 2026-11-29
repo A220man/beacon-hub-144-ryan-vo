@@ -91,12 +91,13 @@ async sendMessage(
   conversationId: number,
   role: "user" | "assistant" | "system" | "tool",
   content: string,
+  model_id?: number,
   toolCalls?: any[],
   toolCallId?: string,
 ): Promise<Message> {
   const response = await this.client.post<Message>(
     `/conversations/${conversationId}/messages`,
-    { role, content, toolCalls, toolCallId }
+    { role, content, model_id, toolCalls, toolCallId }
   );
   return response.data;
 }
