@@ -168,7 +168,7 @@ class MessageBase(BaseModel):
 
 
 class MessageCreate(MessageBase):
-    conversation_id: int
+    conversation_id: Optional[int] = None
     model_id: Optional[int] = None
 
 
@@ -176,6 +176,7 @@ class MessageResponse(MessageBase):
     id: int
     conversation_id: int
     created_at: datetime
+    model_id: Optional[int] = None
 
     class Config:
         from_attributes = True

@@ -33,7 +33,8 @@ async def test_db() -> AsyncGenerator[AsyncSession, None]:
 async def test_user(test_db: AsyncSession) -> User:
     """Create a test user."""
     user = User(
-        id=1,
+        oidc_sub="test-sub-123",
+        username="testuser",
         email="test@example.com",
         full_name="Test User",
         is_active=True,
@@ -80,7 +81,7 @@ async def test_model(test_provider: Provider, test_db: AsyncSession) -> Model:
 
 
 @pytest_asyncio.fixture
-async def test_agent(test_user: User, test_model: Model) -> Agent:
+async def test_agent(test_db: AsyncSession, test_user: User, test_model: Model) -> Agent:
     """Create a test agent with the test model."""
     agent = Agent(
         owner_id=test_user.id,
