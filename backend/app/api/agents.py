@@ -23,3 +23,28 @@ async def create_agent(agent_data: AgentCreate, db: AsyncSession = Depends(get_d
     await db.commit()
     await db.refresh(agent)
     return AgentResponse.model_validate(agent)
+
+
+@router.get("", response_model=PaginatedResponse)
+async def list_agents(
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1),
+) -> PaginatedResponse:
+    """List agents for current user."""
+    result = await db.execute(select(Agent).where(Agent.owner_id == user_id))
+    agents = result.scalars().all()
+    total = len(agents)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+    start = (page - 1) * page_size
+    end = start + page_size
+    paginated_agents = agents[start:end]
+    agent_responses = [AgentResponse.model_validate(agent) for agent in paginated_agents]
+    return PaginatedResponse(
+        items=agent_responses,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )
