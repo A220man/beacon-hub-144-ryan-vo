@@ -91,6 +91,16 @@ async def create_message(
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
+    # If model_id not provided, use the agent's selected model
+    if message_data.model_id is None and conversation.agent_id is not None:
+        from app.models import Model, Agent
+        agent_result = await db.execute(
+            select(Agent).where(Agent.id == conversation.agent_id)
+        )
+        agent = agent_result.scalar_one_or_none()
+        if agent and agent.model_id is not None:
+            message_data = MessageCreate(**message_data.model_dump() | {"model_id": agent.model_id})
+
     # Verify model belongs to user if provided
     if message_data.model_id is not None:
         from app.models import Model

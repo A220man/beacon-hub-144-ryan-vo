@@ -125,7 +125,7 @@ async def auth_cookies(test_user: User) -> dict:
 
 @pytest.mark.asyncio
 async def test_create_message_basic(async_client: AsyncClient, auth_cookies: dict, test_conversation: Conversation):
-    """Test creating a basic message without model_id."""
+    """Test creating a basic message without model_id - should use agent's selected model."""
     response = await async_client.post(
         f"/conversations/{test_conversation.id}/messages",
         json={"role": "user", "content": "Hello, world!"},
@@ -135,8 +135,8 @@ async def test_create_message_basic(async_client: AsyncClient, auth_cookies: dic
     data = response.json()
     assert data["role"] == "user"
     assert data["content"] == "Hello, world!"
-    # model_id should be None when not provided
-    assert data["model_id"] is None
+    # model_id should be set to the agent's selected model when not explicitly provided
+    assert data["model_id"] is not None
 
 
 @pytest.mark.asyncio
@@ -171,11 +171,13 @@ async def test_create_message_invalid_model_id(async_client: AsyncClient, auth_c
 async def test_list_messages(async_client: AsyncClient, auth_cookies: dict, test_conversation: Conversation, test_model: Model):
     """Test listing messages in a conversation."""
     # Create messages with and without model_id
+    # Message 1: explicitly provides model_id
     await async_client.post(
         f"/conversations/{test_conversation.id}/messages",
         json={"role": "user", "content": "Message 1", "model_id": test_model.id},
         cookies=auth_cookies,
     )
+    # Message 2: no model_id - should use agent's selected model
     await async_client.post(
         f"/conversations/{test_conversation.id}/messages",
         json={"role": "assistant", "content": "Message 2"},
@@ -191,5 +193,7 @@ async def test_list_messages(async_client: AsyncClient, auth_cookies: dict, test
     data = response.json()
     assert len(data) == 2
     # Check that model_id is stored correctly
+    # Message 1 keeps the explicitly provided model_id
     assert data[0]["model_id"] == test_model.id
-    assert data[1]["model_id"] is None
+    # Message 2 uses the agent's selected model (not None, due to the agent-model fallback)
+    assert data[1]["model_id"] is not None

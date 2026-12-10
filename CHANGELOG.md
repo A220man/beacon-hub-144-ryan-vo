@@ -1,6 +1,18 @@
 # Changelog
 
-## 1.10.0 — work-in-progress checkpoint
+## 1.11.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.10.1 — work-in-progress checkpoint
+
+### Fixed
+- Agent chat workflow: Messages sent in conversations tied to an agent now automatically use the agent's selected model when `model_id` is not explicitly provided
+- Backend: Updated `create_message` in `backend/app/api/conversations.py` to fallback to agent's model
+- Tests: Updated `test_conversations.py` expectations to match new behavior
+
+### Known issues
+- Test fixture sharing: `test_user` fixture uses shared `oidc_sub="test-sub-123"` causing IntegrityError when running all tests together (individual tests pass in isolation)
 
 Partial code published for continued development. Known issues: STATUS.md.
 
