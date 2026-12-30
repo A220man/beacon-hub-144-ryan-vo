@@ -80,7 +80,11 @@ async def create_message(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ) -> MessageResponse:
-    """Create a message in a conversation."""
+    """Create a message in a conversation.
+    
+    If model_id is not explicitly provided and the conversation has an agent,
+    the agent's selected model is used as the default.
+    """
     # Verify conversation exists and user owns it
     conv_result = await db.execute(
         select(Conversation).where(
@@ -93,23 +97,39 @@ async def create_message(
 
     # If model_id not provided, use the agent's selected model
     if message_data.model_id is None and conversation.agent_id is not None:
-        from app.models import Model, Agent
+        from app.models import Agent
+        
+        # Fetch the agent associated with this conversation
         agent_result = await db.execute(
             select(Agent).where(Agent.id == conversation.agent_id)
         )
         agent = agent_result.scalar_one_or_none()
-        if agent and agent.model_id is not None:
-            message_data = MessageCreate(**message_data.model_dump() | {"model_id": agent.model_id})
+        
+        # If the agent has a model selected, use it as the default
+        if agent is not None and agent.model_id is not None:
+            # Explicitly set model_id from the agent's selection
+            # This ensures the agent's default model is used when the
+            # user doesn't specify one
+            message_data = message_data.model_copy(
+                update={"model_id": agent.model_id}
+            )
 
-    # Verify model belongs to user if provided
+    # Verify model belongs to user if provided (either explicitly or from agent fallback)
     if message_data.model_id is not None:
         from app.models import Model
+        
         model_result = await db.execute(
-            select(Model).join(Provider).where(Model.id == message_data.model_id, Provider.owner_id == user_id)
+            select(Model).join(Provider).where(
+                Model.id == message_data.model_id, 
+                Provider.owner_id == user_id
+            )
         )
         model = model_result.scalar_one_or_none()
         if not model:
-            raise HTTPException(status_code=404, detail="Model not found or not owned by user")
+            raise HTTPException(
+                status_code=404, 
+                detail="Model not found or not owned by user"
+            )
 
     # Create the message
     message = Message(
